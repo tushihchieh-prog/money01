@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>家庭財務資金流 (v2.50 學費期繳修正版)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; background-color: #f0f2f5; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .tab-btn.active { border-bottom: 3px solid #2563eb; color: #2563eb; font-weight: bold; }
+        th, td { white-space: nowrap; }
+        .table-container { overflow-x: auto; max-height: 55vh; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        thead th { position: sticky; top: 0; z-index: 10; background-color: #f8fafc; border-bottom: 2px solid #e2e8f0; }
+        
+        .tag-base { font-size: 0.75rem; padding: 2px 6px; border-radius: 4px; margin-right: 4px; display: inline-block; margin-bottom: 2px; border: 1px solid transparent; }
+        .tag-expense { background: #f3f4f6; color: #4b5563; border-color: #e5e7eb; }
+        .tag-loan { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+        .tag-subsidy { background: #dcfce7; color: #166534; border-color: #bbf7d0; font-weight: bold; }
+        .tag-bonus { background: #dbeafe; color: #1e40af; border-color: #bfdbfe; font-weight: bold; }
+        .tag-baby-cost { background: #fce7f3; color: #9d174d; border-color: #fbcfe8; }
+        .tag-edu-private { background: #fae8ff; color: #86198f; border-color: #e9d5ff; font-weight: bold; } /* 私校標籤 */
+        .tag-edu-sem { background: #701a75; color: #ffffff; border-color: #701a75; font-weight: bold; } /* 學期註冊費標籤 */
+        .tag-travel { background: #e0f2fe; color: #0284c7; border-color: #bae6fd; font-weight: bold; }
+        .tag-sell-stock { background: #ccfbf1; color: #0f766e; border-color: #99f6e4; font-weight: bold; }
+        .tag-lump { background: #fee2e2; color: #b91c1c; border-color: #f87171; font-weight: bold; }
+        .tag-util { background: #ffedd5; color: #c2410c; border-color: #fdba74; } 
+        .net-burden-badge { font-size: 0.7rem; font-weight: bold; color: #be185d; background: #fff1f2; border: 1px solid #fecdd3; padding: 1px 6px; border-radius: 99px; margin-left: 6px; }
+
+        .section-card { background: white; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid #e5e7eb; padding: 16px; }
+    </style>
+</head>
+<body class="text-gray-800 pb-12">
+
+    <!-- Navbar -->
+    <nav class="bg-slate-800 text-white px-6 py-4 flex justify-between items-center sticky top-0 z-50 shadow-lg">
+        <div class="flex items-center gap-3">
+            <div class="bg-indigo-500 text-white w-10 h-10 flex items-center justify-center rounded-lg shadow">
+                <i class="fa-solid fa-coins"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold tracking-wide">家庭財務評估表 v2.50</h1>
+                <p class="text-xs text-gray-400">學費精確化：註冊費(2月/9月)與月費分離計算</p>
+            </div>
+        </div>
+        <div class="flex gap-3">
+             <label class="cursor-pointer bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg shadow transition flex items-center gap-2 font-medium">
+                <i class="fa-solid fa-file-csv"></i> 上傳 CSV
+                <input type="file" id="csvInput" accept=".csv" class="hidden">
+            </label>
+        </div>
+    </nav>
+
+    <div class="p-6 max-w-[1800px] mx-auto grid grid-cols-1 xl:grid-cols-12 gap-6">
+
+        <!-- 左側：參數設定面板 -->
+        <div class="xl:col-span-3 space-y-4">
+            
+            <!-- 1. 生產育兒與蜜月 -->
+            <div class="section-card border-l-4 border-pink-500">
+                <h3 class="font-bold text-gray-700 mb-3 text-sm flex items-center">
+                    <i class="fa-solid fa-school text-pink-500 mr-2"></i> 教育與重要事件
+                </h3>
+                <div class="space-y-2 text-sm">
+                    <div class="bg-blue-50 p-2 rounded border border-blue-100">
+                        <label class="text-blue-800 font-bold text-xs">2026/3 蜜月旅行</label>
+                        <input type="number" id="costHoneymoon" value="26" class="w-full border rounded p-1 text-right mt-1">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 mt-2 text-xs">
+                        <div><label>備孕(3月後)</label><input type="number" id="costPrep" value="10" class="w-full border rounded p-1 text-right"></div>
+                        <div><label>生產(2027/7)</label><input type="number" id="costBirth" value="15" class="w-full border rounded p-1 text-right"></div>
+                        <div><label>月中(2027/8)</label><input type="number" id="costCenter" value="20" class="w-full border rounded p-1 text-right"></div>
+                        <div><label>寶寶產品</label><input type="number" id="costProduct" value="15" class="w-full border rounded p-1 text-right"></div>
+                    </div>
+                    
+                    <div class="mt-3 p-2 bg-purple-50 border border-purple-100 rounded text-xs space-y-2">
+                        <p class="font-bold text-purple-800 border-b border-purple-200 pb-1">教育路徑設定 (基隆)</p>
+                        <div class="flex justify-between items-center">
+                            <span>準公托嬰月費:</span>
+                            <span class="font-bold">15,000</span>
+                        </div>
+                        <div class="flex justify-between items-center text-gray-500">
+                            <span>(準公托補助):</span>
+                            <span class="font-bold text-green-600">+13,000</span>
+                        </div>
+                         <div class="flex justify-between items-center">
+                            <span>仁愛國小補習/月:</span>
+                            <input type="number" id="costElemTutoring" value="6000" class="w-16 border rounded text-right text-xs">
+                        </div>
+                         <div class="flex justify-between items-center">
+                            <span>二信中學月均攤:</span>
+                            <input type="number" id="costErxin" value="15000" class="w-16 border rounded text-right text-xs">
+                        </div>
+                        <p class="text-[10px] text-gray-500 bg-white p-1 rounded border border-gray-200 mt-1">
+                            <i class="fa-solid fa-circle-info"></i> 系統將自動拆解「二信月均攤」：<br>
+                            平時月繳約 5,000 (餐/車)<br>
+                            2月/9月註冊費約 60,000 (學費)
+                        </p>
+                    </div>
+
+                    <div class="flex items-center justify-between bg-green-50 p-1.5 rounded border border-green-100 mt-2">
+                         <span class="font-bold text-green-800 text-xs">自動加上政府補助</span>
+                         <input type="checkbox" id="autoSubsidy" class="accent-green-600" checked onchange="recalc()">
+                    </div>
+                </div>
+                <div class="mt-3 p-2 bg-gray-50 border border-gray-200 rounded text-xs text-gray-500 opacity-75 hover:opacity-100 transition">
+                    <label class="flex items-center gap-2 cursor-pointer font-normal">
+                        <input type="checkbox" id="autoBalance" class="accent-yellow-600" onchange="recalc()"> 
+                        <i class="fa-solid fa-scale-balanced"></i> 自動縮減娛樂費 (已關閉)
+                    </label>
+                </div>
+                <button onclick="recalc()" class="w-full mt-4 bg-slate-800 text-white py-2 rounded hover:bg-slate-700 transition shadow text-sm font-bold">更新報表</button>
+            </div>
+
+            <!-- 2. 資產與投資 -->
+            <div class="section-card border-l-4 border-indigo-500 bg-indigo-50/50">
+                <h3 class="font-bold text-gray-700 mb-3 text-sm flex items-center">
+                    <i class="fa-solid fa-sack-dollar text-indigo-500 mr-2"></i> 初始資產 (2026/1)
+                </h3>
+                <div class="space-y-2 text-sm">
+                    <div class="bg-white p-2 rounded border border-indigo-100">
+                        <label class="block text-gray-500 text-xs mb-1">自有現金</label>
+                        <input type="number" id="ownCash" value="393000" class="w-full border rounded p-1 text-right text-gray-900 font-bold bg-yellow-50" oninput="recalc()">
+                    </div>
+                    <div class="bg-white p-2 rounded border border-indigo-100">
+                        <label class="block text-gray-500 text-xs mb-1 font-bold text-indigo-800">信貸配置 (120萬)</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div><span class="text-[10px]">投入股票</span><input type="number" id="loanInStock" value="1000000" class="w-full border rounded p-1 text-right text-blue-600 font-bold" oninput="recalc()"></div>
+                            <div><span class="text-[10px] text-gray-400">剩餘(不計入)</span><input type="number" id="loanInCash" value="200000" class="w-full border rounded p-1 text-right text-gray-400" readonly></div>
+                        </div>
+                    </div>
+                    <div><label class="block text-gray-500 text-xs mb-1">投資年化報酬率 (%)</label><input type="number" id="roi" value="10" step="0.5" class="w-full border rounded p-1 text-right" oninput="recalc()"></div>
+                </div>
+                <div class="mt-3 pt-3 border-t border-indigo-200">
+                    <div class="flex justify-between items-center mb-1"><span class="text-xs text-indigo-800 font-bold">預估5年後股票市值</span></div>
+                    <div class="text-xl font-bold text-indigo-600 text-right" id="stockValue5y">--</div>
+                </div>
+            </div>
+
+            <!-- 3. 房產設定 -->
+            <div class="section-card border-l-4 border-orange-500">
+                <h3 class="font-bold text-gray-700 mb-3 text-sm flex items-center">
+                    <i class="fa-solid fa-building text-orange-500 mr-2"></i> 預售屋與房貸
+                </h3>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between items-center">
+                        <label>總價(萬)</label>
+                        <input type="number" id="housePrice" value="1600" class="w-20 border rounded p-1 text-right" oninput="recalc()">
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <label>工程月付</label>
+                        <input type="number" id="preSaleMonthlyPay" value="0" class="w-20 border rounded p-1 text-right font-bold text-red-600" oninput="recalc()">
+                    </div>
+                    <div class="mt-2 p-2 bg-orange-100 border border-orange-200 rounded">
+                        <div class="flex justify-between text-xs text-orange-800">
+                            <span>預估交屋尾款:</span>
+                            <span id="lumpSumAlert" class="font-bold">--</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3 bg-orange-50 p-2 rounded border border-orange-100">
+                        <label class="flex items-center gap-2 cursor-pointer font-bold text-orange-800">
+                            <input type="checkbox" id="useGracePeriod" class="accent-orange-600" checked onchange="recalc()">
+                            <i class="fa-solid fa-clock-rotate-left"></i> 啟用房貸寬限期 (5年)
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-between text-xs text-gray-500 mt-2">
+                        <span>交屋後水電管理:</span>
+                        <span class="font-bold text-gray-700">8,000/月 (列入雜支)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右側：報表顯示區 -->
+        <div class="xl:col-span-9 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col h-full min-h-[600px]">
+            
+            <!-- Tabs -->
+            <div class="flex border-b border-gray-200 bg-gray-50">
+                <button onclick="switchTab('yearly')" id="btn-yearly" class="tab-btn active flex-1 py-4 text-center text-gray-600 hover:bg-white hover:text-blue-600 transition font-medium">
+                    年度總覽 (2026-2051)
+                </button>
+                <button onclick="switchTab('monthly')" id="btn-monthly" class="tab-btn flex-1 py-4 text-center text-gray-600 hover:bg-white hover:text-blue-600 transition font-medium">
+                    月度明細 (2月/9月註冊費檢視)
+                </button>
+            </div>
+
+            <!-- Tab 1: Yearly -->
+            <div id="tab-yearly" class="tab-content active p-0 flex-grow relative">
+                <div class="table-container h-full">
+                    <table class="w-full text-sm text-right border-collapse">
+                        <thead class="text-gray-600 font-bold bg-gray-50 h-12">
+                            <tr>
+                                <th class="px-4 py-3 text-center w-20">年度</th>
+                                <th class="px-4 py-3 text-center w-24 bg-purple-50">小孩階段</th>
+                                <th class="px-4 py-3 text-blue-700">固定薪資</th>
+                                <th class="px-4 py-3 text-green-700 bg-green-50">獎金+補助</th>
+                                <th class="px-4 py-3">一般雜支+水電</th>
+                                <th class="px-4 py-3 text-pink-600 bg-pink-50">小孩/大額<br><span class="text-xs font-normal text-gray-400">(未扣補助)</span></th>
+                                <th class="px-4 py-3 text-orange-600">房貸/尾款</th>
+                                <th class="px-4 py-3 font-bold bg-gray-100">年度結餘</th>
+                                <th class="px-4 py-3 font-bold text-gray-900 bg-gray-200">現金資產</th>
+                                <th class="px-4 py-3 font-bold text-indigo-700 bg-indigo-50">總資產(含股)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="yearlyBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab 2: Monthly -->
+            <div id="tab-monthly" class="tab-content p-0 flex-grow flex flex-col h-full">
+                <div class="p-4 border-b bg-white flex items-center gap-4">
+                    <label class="text-sm font-bold text-gray-700">選擇檢視年度：</label>
+                    <select id="yearSelector" onchange="renderMonthly()" class="border border-gray-300 rounded-lg px-3 py-1.5 bg-gray-50 text-gray-700 focus:ring-2 focus:ring-blue-500 outline-none">
+                    </select>
+                </div>
+                
+                <div class="table-container flex-grow">
+                    <table class="w-full text-sm text-right border-collapse">
+                        <thead class="text-gray-600 font-bold bg-gray-50">
+                            <tr>
+                                <th class="px-4 py-3 text-center w-16">月份</th>
+                                <th class="px-4 py-3 text-blue-700 w-24">固定薪資</th>
+                                <th class="px-4 py-3 text-green-700 w-24 bg-green-50">獎金/補助</th>
+                                <th class="px-4 py-3 w-24">一般雜支</th>
+                                <th class="px-4 py-3 text-left min-w-[280px]">雜支細項 (含水電/信貸)</th>
+                                <th class="px-4 py-3 text-pink-600 bg-pink-50 w-24">小孩/大額</th>
+                                <th class="px-4 py-3 text-left min-w-[200px] bg-pink-50/20">教育/育兒明細</th>
+                                <th class="px-4 py-3 text-orange-600 bg-orange-50 w-24">房貸</th>
+                                <th class="px-4 py-3 font-bold bg-gray-100 w-24">結餘</th>
+                                <th class="px-4 py-3 font-bold text-indigo-700 bg-indigo-50 w-24">現金資產</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monthlyBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let rawData = [];
+        let calculatedData = [];
+
+        // --- 核心：內建 真實薪資表 (2026-2052 絕對對齊版) ---
+        const salaryTableExact = [
+            { y: 2026, fixed: 102141, b5: 188282, b7: 75313 },
+            { y: 2027, fixed: 107052, b5: 198104, b7: 79242 },
+            { y: 2028, fixed: 115658, b5: 215316, b7: 86126 },
+            { y: 2029, fixed: 124649, b5: 233298, b7: 93319 },
+            { y: 2030, fixed: 130031, b5: 244062, b7: 97625 },
+            { y: 2031, fixed: 130908, b5: 245816, b7: 98326 },
+            { y: 2032, fixed: 134497, b5: 252994, b7: 101198 },
+            { y: 2033, fixed: 138086, b5: 260172, b7: 104069 },
+            { y: 2034, fixed: 139282, b5: 262564, b7: 105026 },
+            { y: 2035, fixed: 140478, b5: 264956, b7: 105982 },
+            { y: 2036, fixed: 145263, b5: 274526, b7: 109810 },
+            { y: 2037, fixed: 150048, b5: 284096, b7: 113638 },
+            { y: 2038, fixed: 151244, b5: 286488, b7: 114595 },
+            { y: 2039, fixed: 152440, b5: 288880, b7: 115552 },
+            { y: 2040, fixed: 153636, b5: 291272, b7: 116509 },
+            { y: 2041, fixed: 154832, b5: 293664, b7: 117466 },
+            { y: 2042, fixed: 156029, b5: 296058, b7: 118423 },
+            { y: 2043, fixed: 157226, b5: 298452, b7: 119381 },
+            { y: 2044, fixed: 158422, b5: 300844, b7: 120338 },
+            { y: 2045, fixed: 159618, b5: 303236, b7: 121294 },
+            { y: 2046, fixed: 160814, b5: 305628, b7: 122251 },
+            { y: 2047, fixed: 162010, b5: 308020, b7: 123208 },
+            { y: 2048, fixed: 163206, b5: 310412, b7: 124165 },
+            { y: 2049, fixed: 164402, b5: 312804, b7: 125122 },
+            { y: 2050, fixed: 165598, b5: 315196, b7: 126078 },
+            { y: 2051, fixed: 166794, b5: 317588, b7: 127035 },
+            { y: 2052, fixed: 167991, b5: 319982, b7: 127993 }
+        ];
+
+        function generateDemoData() {
+            let data = [];
+            const startYear = 2026; 
+            const creditLoan = 30858; 
+            const expenseFixed = { "勞健": 4500, "食用": 18000, "行": 2500, "保": 6000, "健": 5276, "電": 2700 };
+
+            for (let y = 0; y < salaryTableExact.length; y++) { 
+                const s = salaryTableExact[y];
+                const year = s.y;
+                const monthlyIncome = s.fixed; 
+                const hasLoan = year <= 2030; 
+
+                for (let m = 1; m <= 12; m++) {
+                    let bonus = 0;
+                    if (m === 5) bonus = s.b5;
+                    else if (m === 7) bonus = s.b7;
+
+                    let breakdown = { ...expenseFixed };
+                    if (hasLoan) breakdown["信貸"] = creditLoan;
+                    let basicExp = Object.values(breakdown).reduce((a,b)=>a+b, 0);
+
+                    data.push({
+                        year: year,
+                        month: m,
+                        fixedIncome: monthlyIncome,
+                        bonusIncome: bonus,
+                        totalIncome: monthlyIncome + bonus,
+                        basicExpenseWithoutEnt: basicExp,
+                        breakdown: breakdown,
+                        defaultEntertainment: 12000,
+                        childExpense: 0,
+                        rent: 0, 
+                        note: bonus > 0 ? "獎金" : ""
+                    });
+                }
+            }
+            return data;
+        }
+
+        rawData = generateDemoData(); 
+
+        function calculateScenario() {
+            const ownCash = parseFloat(document.getElementById('ownCash').value);
+            const loanInStock = parseFloat(document.getElementById('loanInStock').value);
+            const loanInCash = 1200000 - loanInStock;
+            document.getElementById('loanInCash').value = loanInCash;
+
+            const roi = parseFloat(document.getElementById('roi').value) / 100;
+            const autoBalance = document.getElementById('autoBalance').checked;
+            const useGracePeriod = document.getElementById('useGracePeriod').checked;
+
+            const costHoneymoon = parseFloat(document.getElementById('costHoneymoon').value) * 10000;
+            const costPrep = parseFloat(document.getElementById('costPrep').value) * 10000;
+            const costBirth = parseFloat(document.getElementById('costBirth').value) * 10000;
+            const costCenter = parseFloat(document.getElementById('costCenter').value) * 10000;
+            const costProduct = parseFloat(document.getElementById('costProduct').value) * 10000;
+            
+            // 教育參數
+            const costElemTutoring = parseFloat(document.getElementById('costElemTutoring').value);
+            const costErxinAvg = parseFloat(document.getElementById('costErxin').value);
+            const autoSubsidy = document.getElementById('autoSubsidy').checked;
+
+            const housePrice = parseFloat(document.getElementById('housePrice').value) * 10000;
+            const preSaleMonthlyPay = parseFloat(document.getElementById('preSaleMonthlyPay').value) * 10000;
+            const handoverYearOffset = 5; 
+
+            const familySupport = 1000000; 
+            const totalDownPayment = housePrice * 0.2;
+            const constructionMonths = handoverYearOffset * 12; 
+            const totalPaidConstruction = preSaleMonthlyPay * constructionMonths;
+            let handoverLumpSum = totalDownPayment - familySupport - totalPaidConstruction;
+            if(handoverLumpSum < 0) handoverLumpSum = 0;
+
+            document.getElementById('lumpSumAlert').innerText = (handoverLumpSum/10000).toLocaleString() + " 萬";
+
+            // 房貸計算
+            const loanAmount = housePrice * 0.8; 
+            const rate = 0.022 / 12; 
+            const interestOnly = Math.round(loanAmount * rate);
+            const remainingMonths = (30 - 5) * 12; 
+            const amortizedPayment = Math.round((loanAmount * rate * Math.pow(1+rate, remainingMonths)) / (Math.pow(1+rate, remainingMonths)-1));
+            const standardPayment = Math.round((loanAmount * rate * Math.pow(1+rate, 360)) / (Math.pow(1+rate, 360)-1));
+
+            // 現金流起始
+            let currentCash = ownCash; 
+            let currentStock = loanInStock;
+            const monthlyRoi = Math.pow(1 + roi, 1/12) - 1;
+            const baseYear = 2026; 
+
+            // 寶寶生日設定 (2027/7)
+            const birthYear = 2027;
+            const birthMonth = 7;
+
+            // --- 拆解二信費用 ---
+            // 假設：月費 5000 (餐/車)，剩下全部灌在註冊費 (2月/9月)
+            const erxinMonthlyBase = 5000;
+            const erxinAnnualTotal = costErxinAvg * 12;
+            const erxinSemesterFee = (erxinAnnualTotal - (erxinMonthlyBase * 12)) / 2;
+
+            calculatedData = rawData.map(d => {
+                const yearDiff = d.year - baseYear;
+                if (yearDiff < 0) return null;
+                
+                currentStock = currentStock * (1 + monthlyRoi);
+
+                let stockSellIncome = 0;
+                let soldStockNote = "";
+                if (yearDiff === 5 && d.month === 1) { 
+                    stockSellIncome = currentStock;
+                    soldStockNote = "賣股套現";
+                    currentStock = 0; 
+                    document.getElementById('stockValue5y').innerText = Math.round(stockSellIncome).toLocaleString();
+                }
+
+                let specialCost = 0;
+                let subsidy = 0;
+                let childNote = {}; 
+                let childStageLabel = "";
+
+                // --- 時間軸 ---
+                if (d.year === 2026 && d.month === 3) { specialCost += costHoneymoon; childNote["蜜月旅行"] = costHoneymoon; }
+                if (d.year === 2026 && d.month === 4) { specialCost += costPrep; childNote["備孕檢查"] = costPrep; }
+
+                if (d.year === 2027) {
+                    if (d.month === 7) { specialCost += costBirth; childNote["生產費用"] = costBirth; }
+                    if (d.month === 8) { specialCost += costCenter; childNote["月子中心"] = costCenter; }
+                    
+                    const installment = costProduct / 3;
+                    if (d.month === 4) { specialCost += installment; childNote["寶寶首購(1/3)"] = installment; }
+                    if (d.month === 5) { specialCost += installment; childNote["寶寶首購(2/3)"] = installment; }
+                    if (d.month === 6) { specialCost += installment; childNote["寶寶首購(3/3)"] = installment; }
+
+                    if (autoSubsidy && d.month === 8) { const s = 110000; subsidy += s; childNote["生育給付"] = s; }
+                }
+
+                // 計算小孩年齡 (月)
+                const monthIndex = (d.year - birthYear) * 12 + (d.month - birthMonth); 
+                let cAgeYear = -1;
+                
+                if (monthIndex >= 0) {
+                    cAgeYear = Math.floor(monthIndex / 12);
+                    
+                    // --- 教育路徑與費用 ---
+                    let monthlyLiving = 10000; // 基本生活費 (尿布/伙食/衣物)
+                    
+                    // 1. 嬰兒期 (0~3歲) -> 準公共托嬰 (2027/9 開始, 滿2個月)
+                    if (monthIndex >= 2 && monthIndex < 36) {
+                        childStageLabel = "托嬰(準公)";
+                        specialCost += 15000;
+                        childNote["托嬰月費"] = 15000;
+                        
+                        if (autoSubsidy) {
+                            subsidy += 13000;
+                            childNote["準公托補助"] = 13000;
+                        }
+                        
+                        specialCost += monthlyLiving;
+                        childNote["奶粉尿布"] = monthlyLiving;
+                    }
+                    // 2. 幼兒園 (3~6歲) -> 基隆準公共/公立 (月繳制)
+                    else if (monthIndex >= 36 && monthIndex < 72) {
+                        childStageLabel = "幼兒園";
+                        specialCost += 3000;
+                        childNote["幼兒園月費"] = 3000;
+                        
+                        specialCost += monthlyLiving;
+                        childNote["伙食衣物"] = monthlyLiving;
+                    }
+                    // 3. 國小 (6~12歲) -> 仁愛國小 (學費期繳 + 月補習)
+                    else if (monthIndex >= 72 && monthIndex < 144) {
+                        childStageLabel = "仁愛國小";
+                        
+                        // 學期雜費 (2月/9月)
+                        if (d.month === 2 || d.month === 9) {
+                            let semFee = 3000;
+                            specialCost += semFee;
+                            childNote["學期學雜費"] = semFee;
+                        }
+                        
+                        // 月繳：安親 + 午餐/生活
+                        specialCost += costElemTutoring;
+                        childNote["安親/補習"] = costElemTutoring;
+                        
+                        specialCost += monthlyLiving;
+                        childNote["生活/午餐"] = monthlyLiving;
+                    }
+                    // 4. 國中 (12~15歲) -> 二信國中部 (拆解為 註冊費 + 月費)
+                    else if (monthIndex >= 144 && monthIndex < 180) {
+                        childStageLabel = "二信國中";
+                        
+                        // 註冊費 (2月/9月)
+                        if (d.month === 2 || d.month === 9) {
+                            specialCost += erxinSemesterFee;
+                            childNote["二信註冊費"] = erxinSemesterFee;
+                        }
+
+                        // 月費 (每月)
+                        specialCost += erxinMonthlyBase;
+                        childNote["二信月費"] = erxinMonthlyBase;
+                        
+                        let teenLiving = 12000; // 國中生食量大
+                        specialCost += teenLiving;
+                        childNote["生活零用"] = teenLiving;
+                    }
+                    // 5. 高中 (15~18歲) -> 二信高中部 (同上邏輯，稍微加一點補習)
+                    else if (monthIndex >= 180 && monthIndex < 216) {
+                        childStageLabel = "二信高中";
+                        
+                        // 註冊費
+                         if (d.month === 2 || d.month === 9) {
+                            specialCost += erxinSemesterFee;
+                            childNote["二信註冊費"] = erxinSemesterFee;
+                        }
+
+                        // 月費 (加補習)
+                        let highSchoolMonthly = erxinMonthlyBase + 3000;
+                        specialCost += highSchoolMonthly;
+                        childNote["月費+補習"] = highSchoolMonthly;
+
+                        let teenLiving = 12000;
+                        specialCost += teenLiving;
+                        childNote["生活零用"] = teenLiving;
+                    }
+                    // 6. 大學 (18歲+)
+                    else if (monthIndex >= 216 && monthIndex < 264) { 
+                        childStageLabel = "大學";
+                        
+                        // 大學學費 (2月/9月) - 假設私立或國立混合，約5萬/學期
+                        if (d.month === 2 || d.month === 9) {
+                            let uniSemFee = 50000;
+                            specialCost += uniSemFee;
+                            childNote["大學學費"] = uniSemFee;
+                        }
+
+                        // 生活費 (每月)
+                        let uniLiving = 15000;
+                        specialCost += uniLiving;
+                        childNote["大學生活"] = uniLiving;
+                    }
+                    else if (monthIndex < 2) {
+                        childStageLabel = "新生兒";
+                         specialCost += monthlyLiving;
+                        childNote["奶粉尿布"] = monthlyLiving;
+                    }
+                    else {
+                        childStageLabel = "獨立";
+                    }
+                } else if (monthIndex > -10) {
+                    childStageLabel = "懷孕中";
+                }
+
+                // --- 房產與水電 ---
+                const isHandover = yearDiff >= handoverYearOffset;
+                let housingCost = 0;
+                let utilitiesCost = 0;
+                
+                if (isHandover) {
+                    let mortgagePayment = standardPayment;
+                    let statusNote = "";
+                    if (useGracePeriod) {
+                        const yearsSinceHandover = yearDiff - handoverYearOffset;
+                        if (yearsSinceHandover < 5) { mortgagePayment = interestOnly; statusNote = "(寬限期)"; }
+                        else { mortgagePayment = amortizedPayment; statusNote = "(本利攤)"; }
+                    }
+                    housingCost = mortgagePayment;
+                    if(statusNote) d.housingStatus = statusNote;
+
+                    utilitiesCost = 8000; 
+
+                    if (yearDiff === handoverYearOffset && d.month === 1 && handoverLumpSum > 0) {
+                        housingCost += handoverLumpSum;
+                        d.lumpSum = true;
+                    }
+                } else {
+                    housingCost = 8000 + preSaleMonthlyPay;
+                }
+
+                let currentBreakdown = { ...d.breakdown };
+                if (utilitiesCost > 0) currentBreakdown["水電/管理"] = utilitiesCost;
+                
+                let basicExpenseWithUtil = d.basicExpenseWithoutEnt + utilitiesCost;
+
+                // --- 平衡娛樂費 ---
+                const totalIncomeAll = d.totalIncome + subsidy + stockSellIncome;
+                let tempNet = totalIncomeAll - basicExpenseWithUtil - d.defaultEntertainment - specialCost - housingCost;
+                let actualEntertainment = d.defaultEntertainment;
+                let adjusted = false;
+
+                if (autoBalance && tempNet < 0) {
+                    let deficit = Math.abs(tempNet);
+                    let cutAmount = Math.min(deficit, d.defaultEntertainment);
+                    actualEntertainment -= cutAmount;
+                    if (cutAmount > 0) adjusted = true;
+                }
+
+                const totalExpense = basicExpenseWithUtil + actualEntertainment + specialCost + housingCost;
+                const net = totalIncomeAll - totalExpense;
+                currentCash += net;
+                if (soldStockNote) childNote["賣股入帳"] = stockSellIncome; 
+
+                const totalAssets = currentCash + currentStock;
+
+                return { 
+                    ...d, cAge: (cAgeYear>=0 ? cAgeYear+"歲" : childStageLabel),
+                    childStageLabel,
+                    actualEntertainment, adjusted,
+                    finalChildCost: specialCost, subsidy, childNote,
+                    housingCost, net, 
+                    breakdown: currentBreakdown,
+                    currentCash: Math.round(currentCash), 
+                    currentStock: Math.round(currentStock),
+                    totalAssets: Math.round(totalAssets),
+                    utilitiesCost
+                };
+            }).filter(d => d !== null);
+
+            renderYearly();
+            updateYearSelect();
+            renderMonthly();
+        }
+
+        const fmt = (n) => Math.round(n).toLocaleString();
+
+        function renderYearly() {
+            const tbody = document.getElementById('yearlyBody');
+            tbody.innerHTML = '';
+            const years = {};
+            calculatedData.forEach(d => {
+                if (!years[d.year]) years[d.year] = { cAge: d.childStageLabel, inc: 0, sub: 0, basic: 0, child: 0, house: 0, net: 0, cash: 0, totalAssets: 0 }; 
+                // 只更新每年的最後一個狀態標籤
+                years[d.year].cAge = d.childStageLabel;
+                years[d.year].inc += d.totalIncome; 
+                years[d.year].sub += d.subsidy;
+                if (d.childNote["賣股入帳"]) years[d.year].sellStock = d.childNote["賣股入帳"];
+                years[d.year].basic += (d.basicExpenseWithoutEnt + d.utilitiesCost + d.actualEntertainment);
+                years[d.year].child += d.finalChildCost;
+                years[d.year].house += d.housingCost;
+                years[d.year].net += d.net;
+                years[d.year].cash = d.currentCash; 
+                years[d.year].totalAssets = d.totalAssets; 
+            });
+
+            Object.keys(years).forEach(y => {
+                const r = years[y];
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50 border-b";
+                let incomeDisplay = fmt(r.inc + r.sub);
+                if (r.sellStock) incomeDisplay += ` <span class="text-xs text-teal-600">(+賣股${fmt(r.sellStock)})</span>`;
+                
+                // 根據階段給予顏色
+                let stageClass = "text-gray-500";
+                if(r.cAge.includes("二信")) stageClass = "text-purple-700 font-bold";
+                else if(r.cAge.includes("仁愛")) stageClass = "text-blue-600 font-bold";
+                
+                tr.innerHTML = `
+                    <td class="px-4 py-3 text-center font-bold text-gray-700">${y}</td>
+                    <td class="px-4 py-3 text-center ${stageClass} bg-purple-50/30 text-xs">${r.cAge}</td>
+                    <td class="px-4 py-3 text-blue-700 font-medium">${incomeDisplay}</td>
+                    <td class="px-4 py-3 text-gray-600">${fmt(r.basic)}</td>
+                    <td class="px-4 py-3 text-pink-600 font-medium">${fmt(r.child)}</td>
+                    <td class="px-4 py-3 text-orange-600">${fmt(r.house)}</td>
+                    <td class="px-4 py-3 font-bold ${r.net >= 0 ? 'text-green-600' : 'text-red-600'}">${fmt(r.net)}</td>
+                    <td class="px-4 py-3 font-bold text-gray-900 bg-gray-100">${fmt(r.cash)}</td>
+                    <td class="px-4 py-3 font-bold text-indigo-700 bg-indigo-50">${fmt(r.totalAssets)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderMonthly() {
+            const year = parseInt(document.getElementById('yearSelector').value);
+            const tbody = document.getElementById('monthlyBody');
+            tbody.innerHTML = '';
+            calculatedData.filter(d => d.year === year).forEach(d => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50 border-b";
+                
+                let breakdownTags = "";
+                if (d.breakdown) {
+                    Object.entries(d.breakdown).forEach(([k, v]) => { 
+                        let cls = "tag-base tag-expense";
+                        if (k === "信貸") cls += " tag-loan";
+                        if (k === "水電/管理") cls += " tag-util"; 
+                        breakdownTags += `<span class="${cls}">${k} ${fmt(v)}</span>`;
+                    });
+                }
+                if (d.adjusted) {
+                    breakdownTags += `<span class="tag-base tag-reduced">樂 12,000</span><span class="tag-base tag-adj">樂 ${fmt(d.actualEntertainment)}</span>`;
+                } else {
+                    breakdownTags += `<span class="tag-base tag-expense">樂 ${fmt(d.actualEntertainment)}</span>`;
+                }
+
+                let childTags = "";
+                Object.entries(d.childNote).forEach(([k, v]) => {
+                    if (k === "生育給付" || k === "賣股入帳" || k === "準公托補助") {
+                        let cls = k === "賣股入帳" ? "tag-base tag-sell-stock" : "tag-base tag-subsidy";
+                        childTags += `<span class="${cls}">${k} +${fmt(v)}</span>`;
+                    } else if (k === "蜜月旅行") {
+                        childTags += `<span class="tag-base tag-travel">${k} -${fmt(v)}</span>`;
+                    } else if (k.includes("註冊費") || k.includes("學費")) {
+                        childTags += `<span class="tag-base tag-edu-sem">${k} -${fmt(v)}</span>`;
+                    } else if (k.includes("二信") || k.includes("補習")) {
+                        childTags += `<span class="tag-base tag-edu-private">${k} -${fmt(v)}</span>`;
+                    } else {
+                        let cls = "tag-base tag-baby-cost";
+                        childTags += `<span class="${cls}">${k} -${fmt(v)}</span>`;
+                    }
+                });
+                
+                if (d.finalChildCost > 0 && d.subsidy > 0 && !childTags.includes("淨負擔")) {
+                     let net = d.finalChildCost - d.subsidy;
+                     childTags += `<span class="net-burden-badge">淨負擔 ${fmt(net)}</span>`;
+                }
+
+                let houseCls = "text-orange-600 bg-orange-50/30";
+                let houseVal = fmt(d.housingCost);
+                if(d.lumpSum) { houseCls = "text-red-600 bg-red-100 font-bold border border-red-200"; houseVal += " (尾款)"; }
+                else if(d.housingStatus) { houseVal += ` <span class="text-[9px] text-gray-500 block">${d.housingStatus}</span>`; }
+
+                tr.innerHTML = `
+                    <td class="px-4 py-3 text-center text-gray-500">
+                        ${d.month}月
+                        <br><span class="text-[9px] text-blue-500">${d.childStageLabel}</span>
+                    </td>
+                    <td class="px-4 py-3 text-blue-700 font-medium">${fmt(d.fixedIncome)}</td>
+                    <td class="px-4 py-3 text-green-700 bg-green-50/50 font-bold text-center">
+                        ${d.bonusIncome > 0 ? '<span class="tag-base tag-bonus">獎 ' + fmt(d.bonusIncome) + '</span><br>' : ''}
+                        ${d.subsidy > 0 ? '<span class="tag-base tag-subsidy">補 ' + fmt(d.subsidy) + '</span>' : '-'}
+                    </td>
+                    <td class="px-4 py-3 text-gray-600">${fmt(d.basicExpenseWithoutEnt + d.utilitiesCost + d.actualEntertainment)}</td>
+                    <td class="px-4 py-3 text-left">${breakdownTags}</td>
+                    <td class="px-4 py-3 text-pink-600 bg-pink-50/30 font-medium">${fmt(d.finalChildCost)}</td>
+                    <td class="px-4 py-3 text-left">${childTags || '-'}</td>
+                    <td class="px-4 py-3 ${houseCls}">${houseVal}</td>
+                    <td class="px-4 py-3 font-bold ${d.net >= 0 ? 'text-green-600' : 'text-red-600'} bg-gray-50">${fmt(d.net)}</td>
+                    <td class="px-4 py-3 font-bold text-indigo-700 bg-indigo-50">${fmt(d.currentCash)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateYearSelect() {
+            const sel = document.getElementById('yearSelector');
+            const val = sel.value;
+            sel.innerHTML = '';
+            [...new Set(calculatedData.map(d => d.year))].forEach(y => {
+                const opt = document.createElement('option');
+                opt.value = y;
+                opt.innerText = y + " 年";
+                sel.appendChild(opt);
+            });
+            if (val) sel.value = val;
+            if (!sel.value && sel.options.length > 0) sel.value = sel.options[0].value;
+        }
+
+        function switchTab(t) {
+            document.querySelectorAll('.tab-content').forEach(e => e.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(e => e.classList.remove('active'));
+            document.getElementById('tab-'+t).classList.add('active');
+            document.getElementById('btn-'+t).classList.add('active');
+        }
+
+        function recalc() { calculateScenario(); }
+
+        document.getElementById('csvInput').addEventListener('change', function(e) {
+            alert("本版本已內建您的 2026-2051 真實薪資，無需上傳 CSV。");
+        });
+
+        window.onload = function() { calculateScenario(); }
+    </script>
+</body>
+</html>
